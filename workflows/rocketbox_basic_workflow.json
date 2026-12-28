@@ -1,0 +1,85 @@
+{
+  "last_node_id": 10,
+  "last_link_id": 9,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "RocketboxStudio",
+      "pos": [120, 200],
+      "size": [420, 320],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        { "name": "draft_state", "type": "ROCKETBOX_STATE", "links": null },
+        { "name": "edit_packet", "type": "ROCKETBOX_EDIT_PACKET", "links": null },
+        { "name": "geometry_guide", "type": "IMAGE", "links": [1, 3] },
+        { "name": "edit_mask", "type": "MASK", "links": [2] },
+        { "name": "source_reference", "type": "IMAGE", "links": null },
+        { "name": "edit_prompt", "type": "STRING", "links": [4] },
+        { "name": "negative_prompt", "type": "STRING", "links": [5] },
+        { "name": "state_json", "type": "STRING", "links": null },
+        { "name": "alignment_preview", "type": "IMAGE", "links": null }
+      ],
+      "properties": { "Node name for S&R": "RocketboxStudio" },
+      "widgets_values": [
+        "{\"schema\":\"rocketbox.v1\",\"avatarId\":\"Female_Adult_01\",\"lod\":\"mid\",\"morphs\":{\"AK_44_MouthSmileLeft\":0.7,\"AK_45_MouthSmileRight\":0.7},\"proportions\":{\"height\":1.0,\"build\":1.0},\"appearance\":{\"mode\":\"clay\",\"clayColor\":\"#c87a55\"},\"lighting\":{\"preset\":\"studio\"},\"framing\":{\"mode\":\"face\",\"angle\":\"front\"}}",
+        "portrait photograph, fine skin texture, studio lighting",
+        "auto",
+        "front",
+        1024
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PreviewImage",
+      "pos": [580, 100],
+      "size": [340, 380],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [{ "name": "images", "type": "IMAGE", "link": 1 }],
+      "properties": { "Node name for S&R": "PreviewImage" }
+    },
+    {
+      "id": 3,
+      "type": "MaskToImage",
+      "pos": [580, 520],
+      "size": [210, 80],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [{ "name": "mask", "type": "MASK", "link": 2 }],
+      "outputs": [{ "name": "IMAGE", "type": "IMAGE", "links": [6] }],
+      "properties": { "Node name for S&R": "MaskToImage" }
+    },
+    {
+      "id": 4,
+      "type": "PreviewImage",
+      "pos": [820, 520],
+      "size": [340, 380],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [{ "name": "images", "type": "IMAGE", "link": 6 }],
+      "properties": { "Node name for S&R": "PreviewImage" }
+    }
+  ],
+  "links": [
+    [1, 1, 2, 2, 0, "IMAGE"],
+    [2, 1, 3, 3, 0, "MASK"],
+    [6, 3, 0, 4, 0, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "title": "Rocketbox 3D Avatar Guide & Mask Preview",
+      "bounding": [90, 40, 1100, 900],
+      "color": "#3f789e",
+      "font_size": 24
+    }
+  ],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

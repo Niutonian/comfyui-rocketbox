@@ -1,0 +1,168 @@
+.fc-rail {
+  overflow-y: auto;
+}
+#photo-tab {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.photo-form {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 18px;
+  font-size: 12px;
+}
+.photo-form [hidden],
+.photo-preview[hidden] {
+  display: none;
+}
+.photo-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-muted);
+  min-width: 0;
+}
+.photo-form small {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-main);
+}
+.photo-form input,
+.photo-form select,
+.photo-form textarea {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  color: var(--text-main);
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  font: inherit;
+  accent-color: var(--gold);
+}
+.photo-form input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+}
+.photo-form progress {
+  width: 100%;
+  accent-color: var(--gold);
+  height: 6px;
+}
+.photo-form [role='status'] {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.photo-form .fc-btn {
+  justify-content: center;
+  text-decoration: none;
+}
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.photo-preview {
+  position: absolute;
+  inset: 0;
+  padding-bottom: 74px;
+  display: flex;
+  background: var(--proof-stage);
+  z-index: 4;
+}
+.photo-preview img {
+  object-fit: contain;
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+}
+#photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#photos button {
+  cursor: pointer;
+  background: var(--bg-card);
+  border: 0;
+  padding: 0;
+}
+#photos img {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+}
+
+#photos button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  border: 2px solid transparent;
+}
+#photos button:hover {
+  border-color: var(--border-strong);
+}
+#photos button[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+#photos button span {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  background: #f6f7f8e8;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 10px;
+  color: #25292d;
+}
+#results {
+  border-block: 1px solid var(--border-subtle);
+  padding-block: 12px;
+}
+
+.prompt-editor {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.prompt-editor textarea {
+  resize: vertical;
+  min-height: 74px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.prompt-editor label[for='style-text'] {
+  font-weight: 600;
+  color: var(--text-main);
+}
+.prompt-actions,
+.photo-form .prompt-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.prompt-actions {
+  justify-content: space-between;
+}
+.photo-form .prompt-check {
+  cursor: pointer;
+  color: var(--text-main);
+}
+.photo-form .prompt-check input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--gold);
+}
+#prompt-help {
+  color: var(--text-muted);
+}
+#framing-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .prompt-actions button,
+  .photo-form .prompt-check {
+    min-height: 36px;
+  }
+}

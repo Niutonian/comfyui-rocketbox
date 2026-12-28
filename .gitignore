@@ -1,0 +1,7 @@
+# Downloaded on first use by rocketbox_assets.py
+/assets/
+/out/
+node_modules/
+__pycache__/
+*.py[cod]
+.DS_Store

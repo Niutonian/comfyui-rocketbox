@@ -1,0 +1,585 @@
+{
+  "Fast": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "fibo2_edit_turbo_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_4b_bf16.safetensors",
+        "type": "fibo2",
+        "device": "default"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "flux2-vae.safetensors"
+      }
+    },
+    "4": {
+      "class_type": "TextEncodeFibo2",
+      "inputs": {
+        "negative_prompt": "",
+        "clip": [
+          "2",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ],
+        "prompt": "",
+        "images.image_1": [
+          "60",
+          2
+        ],
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1
+      }
+    },
+    "7": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "4",
+          0
+        ],
+        "negative": [
+          "4",
+          1
+        ],
+        "latent_image": [
+          "4",
+          2
+        ],
+        "seed": 1120239590,
+        "steps": 4,
+        "cfg": 1,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "7",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ]
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "8",
+          0
+        ],
+        "filename_prefix": "Rocketbox/App_Fast"
+      }
+    }
+  },
+  "Quality": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "type": "minimax",
+        "device": "default"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "minimax_h3_image_vae_fp16.safetensors"
+      }
+    },
+    "4": {
+      "class_type": "MiniMaxH3ImageConditioning",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "clip": [
+          "2",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ],
+        "prompt": "",
+        "images.image_1": [
+          "60",
+          2
+        ]
+      }
+    },
+    "5": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": [
+          "4",
+          0
+        ]
+      }
+    },
+    "7": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "4",
+          0
+        ],
+        "negative": [
+          "5",
+          0
+        ],
+        "latent_image": [
+          "4",
+          1
+        ],
+        "seed": 1120239590,
+        "steps": 6,
+        "cfg": 1,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "7",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ]
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "8",
+          0
+        ],
+        "filename_prefix": "Rocketbox/App_Quality"
+      }
+    }
+  },
+  "Creative": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+        "type": "krea2",
+        "device": "default"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_vae.safetensors"
+      }
+    },
+    "4": {
+      "class_type": "Krea2EditGroundedEncode",
+      "inputs": {
+        "clip": [
+          "2",
+          0
+        ],
+        "prompt": "",
+        "image": [
+          "108",
+          0
+        ],
+        "grounding_px": 768,
+        "system_prompt": ""
+      }
+    },
+    "5": {
+      "class_type": "Krea2EditGroundedEncode",
+      "inputs": {
+        "clip": [
+          "2",
+          0
+        ],
+        "prompt": "",
+        "image": [
+          "108",
+          0
+        ],
+        "grounding_px": 768,
+        "system_prompt": ""
+      }
+    },
+    "7": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "13",
+          0
+        ],
+        "positive": [
+          "4",
+          0
+        ],
+        "negative": [
+          "5",
+          0
+        ],
+        "latent_image": [
+          "10",
+          0
+        ],
+        "seed": 1120239590,
+        "steps": 10,
+        "cfg": 1,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "7",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ]
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "8",
+          0
+        ],
+        "filename_prefix": "Rocketbox/App_Creative"
+      }
+    },
+    "10": {
+      "class_type": "EmptySD3LatentImage",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1
+      }
+    },
+    "11": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "lora_name": "krea2_identity_edit_v2_r64.safetensors",
+        "strength_model": 1
+      }
+    },
+    "12": {
+      "class_type": "VAEEncode",
+      "inputs": {
+        "pixels": [
+          "108",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ]
+      }
+    },
+    "13": {
+      "class_type": "Krea2EditModelPatch",
+      "inputs": {
+        "model": [
+          "11",
+          0
+        ],
+        "source_latent": [
+          "12",
+          0
+        ],
+        "ref_boost": 1,
+        "ref_boost_a": 1,
+        "fit_mode": "fit",
+        "vae": [
+          "3",
+          0
+        ],
+        "source_image": [
+          "108",
+          0
+        ],
+        "target_latent": [
+          "10",
+          0
+        ],
+        "ref_position": "aligned (trained)",
+        "ref_position_a": "aligned (trained)"
+      }
+    },
+    "101": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "102": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "type": "minimax",
+        "device": "default"
+      }
+    },
+    "103": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "minimax_h3_image_vae_fp16.safetensors"
+      }
+    },
+    "104": {
+      "class_type": "MiniMaxH3ImageConditioning",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "clip": [
+          "102",
+          0
+        ],
+        "vae": [
+          "103",
+          0
+        ],
+        "prompt": "",
+        "images.image_1": [
+          "60",
+          2
+        ]
+      }
+    },
+    "105": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": [
+          "104",
+          0
+        ]
+      }
+    },
+    "107": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "101",
+          0
+        ],
+        "positive": [
+          "104",
+          0
+        ],
+        "negative": [
+          "105",
+          0
+        ],
+        "latent_image": [
+          "104",
+          1
+        ],
+        "seed": 1120239590,
+        "steps": 6,
+        "cfg": 1,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1
+      }
+    },
+    "108": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "107",
+          0
+        ],
+        "vae": [
+          "103",
+          0
+        ]
+      }
+    }
+  },
+  "Flux": {
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_4b_int8_convrot.safetensors",
+        "type": "flux3",
+        "device": "default"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "flux2-vae.safetensors"
+      }
+    },
+    "4": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "2",
+          0
+        ],
+        "text": ""
+      }
+    },
+    "7": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "59",
+          0
+        ],
+        "positive": [
+          "17",
+          0
+        ],
+        "negative": [
+          "17",
+          1
+        ],
+        "latent_image": [
+          "61",
+          0
+        ],
+        "seed": 872386021,
+        "steps": 50,
+        "cfg": 3.5,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 0.95
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "7",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ]
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "8",
+          0
+        ],
+        "filename_prefix": "Rocketbox/App_Flux"
+      }
+    },
+    "17": {
+      "class_type": "ReferenceMultiLatent",
+      "inputs": {
+        "positive": [
+          "4",
+          0
+        ],
+        "negative": [
+          "58",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ],
+        "images.image0": [
+          "60",
+          2
+        ],
+        "resolution": "resize",
+        "resolution.megapixels": 2
+      }
+    },
+    "58": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "2",
+          0
+        ],
+        "text": "synthetic skin, plastic, clay, CGI, video game, distorted anatomy"
+      }
+    },
+    "59": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "flux3_image_klein_base_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "61": {
+      "class_type": "VAEEncode",
+      "inputs": {
+        "pixels": [
+          "60",
+          2
+        ],
+        "vae": [
+          "3",
+          0
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "comfyui-rocketbox",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite app",
+    "build": "vite build app",
+    "assets": "python rocketbox_assets.py",
+    "test": "node --import ./tests/resolve.mjs --test tests/unit.test.mjs",
+    "test:browser": "python tests/production.py"
+  },
+  "engines": { "node": ">=22.18" },
+  "devDependencies": { "playwright": "1.65.2", "three": "0.187.0", "vite": "8.4.2" }
+}

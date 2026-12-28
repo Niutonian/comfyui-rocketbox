@@ -1,0 +1,52 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "2": {
+    "class_type": "KandinskySRModelLoader",
+    "inputs": {
+      "model_name": "kandinsky_imagesr_2.0.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux1-vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "KandinskySRUpscale",
+    "inputs": {
+      "upscale_factor": "2",
+      "creativity": 1,
+      "overlap": 0.25,
+      "tile_batch_size": 2,
+      "sr_model": [
+        "2",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "image": [
+        "1",
+        0
+      ]
+    }
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "Rocketbox/Upscale",
+      "images": [
+        "4",
+        0
+      ]
+    }
+  }
+}

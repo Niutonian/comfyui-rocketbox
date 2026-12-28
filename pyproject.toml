@@ -1,0 +1,14 @@
+[project]
+name = "comfyui-rocketbox"
+description = "Pose, sculpt and light 115 Microsoft Rocketbox avatars in ComfyUI, then use them as image guides."
+version = "1.0.0"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Niutonian/comfyui-rocketbox"
+
+[tool.comfy]
+PublisherId = "niutonian"
+DisplayName = "Rocketbox Studio"

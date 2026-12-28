@@ -1,0 +1,319 @@
+import type { AnimationClip, Bone, Mesh, Object3D, Skeleton, SkinnedMesh } from 'three';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { SharedResources } from './dispose.js';
+import { boneKey } from './names.js';
+import { joinAssetUrl } from './asset-url.js';
+
+/**
+ * The detail levels the pipeline writes for every avatar, as
+ * `<name>.<lod>.glb`: `high` (2048 px textures), `mid` (1024 px, the
+ * default), `low` (512 px, simplified mesh) and `full` (1024 px, all 175 face
+ * shapes).
+ */
+export type AvatarLodLevel = 'high' | 'mid' | 'low' | 'full';
+
+/** An avatar by name instead of URL: resolves to `<baseUrl>/<id>.<lod>.glb`. */
+export interface AvatarRef {
+  /** File name without the suffix, such as `Business_Female_01`. */
+  id: string;
+  /** Detail level; `mid` when left out. */
+  lod?: AvatarLodLevel;
+  /** Folder or URL the files are served from; the page's own folder when left out. */
+  baseUrl?: string;
+}
+
+/**
+ * How the alpha-blended materials (hair cards, eyelashes, glasses) are drawn.
+ * three.js sorts transparent objects per object, not per hair card, so a
+ * small `alphaTest` cuts the clear texels that would hide what is behind,
+ * and a `renderOrder` above the opaque body draws them last.
+ */
+export interface HairOptions {
+  /** `material.alphaTest` for each alpha-blended material. Default 0.02. */
+  alphaTest?: number;
+  /** `renderOrder` for each mesh with an alpha-blended material. Default 1. */
+  renderOrder?: number;
+}
+
+export interface AvatarOptions {
+  /** Sets `castShadow` on every mesh. Left as loaded when undefined. */
+  castShadow?: boolean;
+  /** Sets `receiveShadow` on every mesh. Left as loaded when undefined. */
+  receiveShadow?: boolean;
+  /**
+   * Settings for the alpha-blended hair, lash and glasses materials, applied
+   * when the avatar is wrapped (defaults: `alphaTest` 0.02, `renderOrder` 1).
+   * `false` leaves them as loaded. The materials are shared with every clone,
+   * so a later change to one avatar's material shows on all its copies.
+   */
+  hair?: HairOptions | false;
+}
+
+const HAIR_DEFAULTS: Required<HairOptions> = { alphaTest: 0.02, renderOrder: 1 };
+
+/** Applies the hair settings to every mesh whose material is alpha-blended. */
+function applyHair(scene: Object3D, hair: HairOptions): void {
+  const { alphaTest, renderOrder } = { ...HAIR_DEFAULTS, ...hair };
+  scene.traverse((object) => {
+    const mesh = object as Mesh;
+    if (!mesh.isMesh) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const blended = materials.filter((m) => m.transparent);
+    if (!blended.length) return;
+    mesh.renderOrder = renderOrder;
+    for (const material of blended) {
+      if (material.alphaTest === alphaTest) continue;
+      material.alphaTest = alphaTest;
+      material.needsUpdate = true; // alphaTest > 0 changes the shader
+    }
+  });
+}
+
+export interface LoadAvatarOptions extends AvatarOptions {
+  /** A loader of your own (say, with a LoadingManager or KTX2 support). The default has the meshopt decoder set. */
+  loader?: GLTFLoader;
+  onProgress?: (event: ProgressEvent) => void;
+}
+
+/** Where one face shape lives: a mesh and its morph target index. */
+export interface MorphBinding {
+  readonly mesh: Mesh;
+  readonly index: number;
+}
+
+const LEVELS: readonly AvatarLodLevel[] = ['high', 'mid', 'low', 'full'];
+
+/** The URL of an avatar file. Throws on an empty id or a level the pipeline does not write. */
+export function avatarUrl(ref: AvatarRef): string {
+  if (!ref.id) throw new Error('rocketbox-threejs: avatar id must not be empty');
+  const lod = ref.lod ?? 'mid';
+  if (!LEVELS.includes(lod)) {
+    throw new Error(`rocketbox-threejs: unknown level ${JSON.stringify(lod)}; expected ${LEVELS.join(', ')}`);
+  }
+  const file = `${encodeURIComponent(ref.id)}.${lod}.glb`;
+  return joinAssetUrl(ref.baseUrl ?? '', file);
+}
+
+let sharedLoader: GLTFLoader | undefined;
+
+/** The loader `loadAvatar` uses when none is given: GLTFLoader with the meshopt decoder. */
+export function defaultAvatarLoader(): GLTFLoader {
+  sharedLoader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  return sharedLoader;
+}
+
+/** Loads an avatar by URL or by name and detail level. */
+export async function loadAvatar(source: string | AvatarRef, options: LoadAvatarOptions = {}): Promise<Avatar> {
+  const url = typeof source === 'string' ? source : avatarUrl(source);
+  const loader = options.loader ?? defaultAvatarLoader();
+  let gltf: GLTF;
+  try {
+    gltf = await loader.loadAsync(url, options.onProgress);
+  } catch (cause) {
+    throw new Error(
+      `rocketbox-threejs: could not load ${url}. Check the path: the response may be HTML, not a glTF file.`,
+      { cause },
+    );
+  }
+  return avatarFromGltf(gltf, options);
+}
+
+/**
+ * SkeletonUtils.clone, then one skeleton per source skeleton: SkeletonUtils
+ * gives every skinned mesh a skeleton of its own, which multiplies the bone
+ * matrix updates (Police_Female_01's 2 skeletons became 8 per clone).
+ */
+function cloneScene(source: Object3D): Object3D {
+  const clone = cloneSkinned(source);
+  const sourceMeshes: SkinnedMesh[] = [];
+  const clonedMeshes: SkinnedMesh[] = [];
+  source.traverse((o) => {
+    if ((o as SkinnedMesh).isSkinnedMesh) sourceMeshes.push(o as SkinnedMesh);
+  });
+  clone.traverse((o) => {
+    if ((o as SkinnedMesh).isSkinnedMesh) clonedMeshes.push(o as SkinnedMesh);
+  });
+  if (sourceMeshes.length !== clonedMeshes.length) return clone;
+  const shared = new Map<Skeleton, Skeleton>();
+  sourceMeshes.forEach((sourceMesh, i) => {
+    const mesh = clonedMeshes[i];
+    if (!mesh) return;
+    const skeleton = shared.get(sourceMesh.skeleton);
+    if (skeleton) mesh.bind(skeleton, mesh.bindMatrix);
+    else shared.set(sourceMesh.skeleton, mesh.skeleton);
+  });
+  return clone;
+}
+
+/** The resources of every scene a handle was made for, so two handles on one scene share one count. */
+const owners = new WeakMap<Object3D, SharedResources>();
+
+/**
+ * Wraps a glTF you loaded yourself. The handle owns its GPU resources from
+ * here on. A second handle on the same scene shares them: they are freed when
+ * the last handle (or clone) is disposed.
+ */
+export function avatarFromGltf(
+  gltf: { scene: Object3D; animations?: readonly AnimationClip[] } | GLTF,
+  options: AvatarOptions = {},
+): Avatar {
+  const { scene } = gltf;
+  if (options.castShadow !== undefined || options.receiveShadow !== undefined) {
+    scene.traverse((object) => {
+      if (!(object as Mesh).isMesh) return;
+      if (options.castShadow !== undefined) object.castShadow = options.castShadow;
+      if (options.receiveShadow !== undefined) object.receiveShadow = options.receiveShadow;
+    });
+  }
+  if (options.hair !== false) applyHair(scene, options.hair ?? {});
+  let resources = owners.get(scene);
+  if (!resources || resources.disposed) {
+    resources = SharedResources.collect(scene);
+    owners.set(scene, resources);
+  }
+  return createAvatar(scene, gltf.animations ?? [], resources.retain());
+}
+
+/**
+ * One avatar in the scene. Add `avatar.scene` to your scene; drive the face
+ * with `setMorph`, the body with an `AvatarAnimator`.
+ */
+export class Avatar {
+  /** The avatar's root object. */
+  readonly scene: Object3D;
+  /** The body's skeleton (the first skinned mesh's); null when the file has no skin. */
+  readonly skeleton: Skeleton | null;
+  /**
+   * Every skinned mesh, all on one set of bones: one per material, usually
+   * the body (no face shapes), the head and the hair/eyelashes. Profession
+   * avatars add their equipment; Female_Adult_16 has a single material.
+   */
+  readonly skinnedMeshes: readonly SkinnedMesh[];
+  /** Face shapes by name. One shape can live on several meshes (head, hair/eyelashes); `setMorph` sets them all. */
+  readonly morphs: ReadonlyMap<string, readonly MorphBinding[]>;
+  /** Clips stored in the file itself, if any. */
+  readonly animations: readonly AnimationClip[];
+
+  private readonly bones = new Map<string, Bone>();
+  private readonly resources: SharedResources;
+  private released = false;
+
+  /** Not for use: create avatars with `loadAvatar`, `avatarFromGltf` or `clone`. */
+  protected constructor(scene: Object3D, animations: readonly AnimationClip[]) {
+    const resources = handoff;
+    if (!resources) throw new Error('rocketbox-threejs: create avatars with loadAvatar, avatarFromGltf or clone');
+    handoff = null;
+    this.scene = scene;
+    this.animations = animations;
+    this.resources = resources;
+
+    const skinned: SkinnedMesh[] = [];
+    const morphs = new Map<string, MorphBinding[]>();
+    scene.traverse((object) => {
+      if ((object as Bone).isBone) {
+        const key = boneKey(object.name);
+        if (!this.bones.has(key)) this.bones.set(key, object as Bone);
+      }
+      if ((object as SkinnedMesh).isSkinnedMesh) skinned.push(object as SkinnedMesh);
+      const mesh = object as Mesh;
+      if (mesh.isMesh && mesh.morphTargetDictionary) {
+        for (const [name, index] of Object.entries(mesh.morphTargetDictionary)) {
+          let list = morphs.get(name);
+          if (!list) morphs.set(name, (list = []));
+          list.push({ mesh, index });
+        }
+      }
+    });
+    this.skinnedMeshes = skinned;
+    this.skeleton = skinned[0]?.skeleton ?? null;
+    this.morphs = morphs;
+  }
+
+  /**
+   * The bone of that name; spaces and underscores count alike ("Bip01 Head" =
+   * "Bip01_Head"). Undefined when the rig has no such bone: some rigs lack the
+   * face bones (Female_Adult_16 has 53 bones, Police_Female_01 and
+   * Police_Male_02 64, without `Bip01 MNose`).
+   *
+   * `getBone('Bip01')` is undefined too: in the converted files `Bip01` is the
+   * root node, a plain `Object3D`, not a bone. Get it with
+   * `avatar.scene.getObjectByName('Bip01')`.
+   */
+  getBone(name: string): Bone | undefined {
+    return this.bones.get(boneKey(name));
+  }
+
+  /** Sets a face shape on every mesh that has it. Returns false when no mesh has it. */
+  setMorph(name: string, weight: number): boolean {
+    const bindings = this.morphs.get(name);
+    if (!bindings || this.released) return false;
+    for (const { mesh, index } of bindings) {
+      const influences = mesh.morphTargetInfluences;
+      if (influences) influences[index] = weight;
+    }
+    return true;
+  }
+
+  /** A face shape's weight (from the first mesh that has it), or undefined. */
+  getMorph(name: string): number | undefined {
+    const first = this.morphs.get(name)?.[0];
+    return first ? first.mesh.morphTargetInfluences?.[first.index] : undefined;
+  }
+
+  /** Sets every face shape back to 0. */
+  resetMorphs(): void {
+    for (const name of this.morphs.keys()) this.setMorph(name, 0);
+  }
+
+  /**
+   * A second copy of this avatar with its own bones and face weights
+   * (SkeletonUtils.clone). Geometry, materials and textures are shared; they
+   * are freed when the last copy is disposed.
+   */
+  clone(): Avatar {
+    if (this.released) throw new Error('rocketbox-threejs: cannot clone a disposed avatar');
+    return createAvatar(cloneScene(this.scene), this.animations, this.resources.retain());
+  }
+
+  /**
+   * Removes the avatar from its parent and frees its skeleton textures. Its
+   * geometries, materials and textures are freed too, unless a clone still
+   * uses them. Safe to call twice.
+   */
+  dispose(): void {
+    if (this.released) return;
+    this.released = true;
+    this.scene.removeFromParent();
+    const skeletons = new Set<Skeleton>();
+    for (const mesh of this.skinnedMeshes) skeletons.add(mesh.skeleton);
+    for (const skeleton of skeletons) skeleton.dispose();
+    this.resources.release();
+  }
+
+  get disposed(): boolean {
+    return this.released;
+  }
+}
+
+/**
+ * The resources the next Avatar takes. Passed beside the constructor, so
+ * the public type declarations never name the internal SharedResources.
+ */
+let handoff: SharedResources | null = null;
+
+class AvatarHandle extends Avatar {
+  constructor(scene: Object3D, animations: readonly AnimationClip[]) {
+    super(scene, animations);
+  }
+}
+
+function createAvatar(scene: Object3D, animations: readonly AnimationClip[], resources: SharedResources): Avatar {
+  handoff = resources;
+  try {
+    return new AvatarHandle(scene, animations);
+  } finally {
+    handoff = null;
+  }
+}
