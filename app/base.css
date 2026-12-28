@@ -155,7 +155,7 @@ body {
 .fc-btn:hover:not(:disabled) {
   background: var(--bg-hover);
   border-color: var(--border-strong);
-  color: #fff;
+  color: var(--text-main);
 }
 
 .fc-btn:active:not(:disabled) {
